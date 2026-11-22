@@ -20,6 +20,10 @@
   the write can now produce a visible error rather than an unsafe automatic retry.
 - Pin the strengthened contract: valid and invalid input checks, named-cloud
   credential checks, full pinned error fields, and Gemini usage-trailer variants.
+- OpenAI prompt caching recognises GPT ids with no minor version (`gpt-6-luna`,
+  `gpt-6-sol`): they read as `<major>.0`, so `gpt-6-*` now sends
+  `prompt_cache_options: {"mode": "explicit"}` like `gpt-5.6+` and writes only
+  the stable prefix. `gpt-5`, `gpt-4o` and Azure's `gpt-35-turbo` are unchanged.
 
 ## 2.4.0 — 2026-11-12
 
