@@ -414,9 +414,12 @@ OpenAIChatForcedToolChoice = Literal["auto", "send", "reject"]
 # "reasoning_effort" only.
 OpenAIChatReasoningOff = Literal["auto", "send", "lowest", "switch"]
 # Whether the server honours response_format.type=json_schema.  "reject"
-# raises before the wire.  DeepSeek answers 400 (loud, nothing to do); Z.AI
-# answers 200 with free-form, fenced JSON that ignores the schema (live
-# 2026-09-03) — silent, so the adapter must refuse.
+# keeps it off the wire.  Z.AI answers 200 with free-form, fenced JSON that
+# ignores the schema (live 2026-09-03) — silent, so the adapter must refuse.
+# DeepSeek answers 400 (chat--create.md: response_format.type is text or
+# json_object); the error is loud, but callers that read this knob to pick a
+# format before the call (DSPy's JSONAdapter) need it to say so, or every
+# structured-output request to DeepSeek fails.
 # "none": the server applies no response_format at all — json_schema and
 # json_object both answered 200 with free text on every Tinker family
 # (live 2026-11-09, receipts/2026-11-09-tinker-survey/): either type is
@@ -788,6 +791,7 @@ OPENAI_CHAT_PRESETS: dict[str, OpenAIChatCompat] = {
         strict_tools="omit",
         cache_control="none",
         user_field="user_id",
+        json_schema="reject",  # response_format.type is text or json_object (chat--create.md); json_schema is a 400
         tool_result_media="reject",  # MAP-10: HTTP 200 and the model sees [Unsupported Image] — silent degrade
     ),
     "qwen": OpenAIChatCompat(

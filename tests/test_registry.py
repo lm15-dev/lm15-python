@@ -235,6 +235,22 @@ class TestBinding:
         assert compat.assistant_reasoning_content == "include_empty"
         assert compat.max_tokens_field == "max_tokens"
         assert compat.user_field == "user_id"
+        # response_format.type is text or json_object (chat--create.md); a
+        # json_schema body is answered 400, so the preset says so up front.
+        assert compat.json_schema == "reject"
+
+    def test_deepseek_keeps_json_schema_off_the_wire(self) -> None:
+        from lm15 import Config, Message, Request
+
+        from tests._adapt import adapted
+        lm = LMRouter(RouterConfig(env={"DEEPSEEK_API_KEY": "k"})).lm("deepseek:deepseek-flash")
+        def req(cfg):
+            return Request(model="deepseek-flash", messages=(Message.user("answer in json"),), config=cfg)
+        out = adapted(lm, req(Config(response_format={"type": "json_schema", "name": "x", "schema": {"type": "object"}})))
+        assert out["config.response_format"].action == "dropped" and "response_format" not in out["__body__"]
+        # JSON mode is DeepSeek's structured-output path and still goes out.
+        out = adapted(lm, req(Config(response_format={"type": "json_object"})))
+        assert "config.response_format" not in out and out["__body__"]["response_format"] == {"type": "json_object"}
 
     def test_user_field_rides_the_compat_name(self) -> None:
         # DeepSeek documents `user_id` and accepts `user` silently (live

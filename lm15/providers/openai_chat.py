@@ -1544,12 +1544,13 @@ class OpenAIChatLM(BaseProviderLM):
                       "and applies no response_format at all; describe the shape in the prompt",
                       asked=request.config.response_format, provider=self.provider)
             elif compat.json_schema == "reject" and request.config.response_format["type"] != "json_object":
-                # The server accepts response_format.type=json_schema and
-                # ignores it (Z.AI, live 2026-09-03: HTTP 200, fenced JSON with
-                # keys the schema never named).  json_object is honoured.
+                # The server does not apply response_format.type=json_schema:
+                # Z.AI accepts and ignores it (live 2026-09-03: HTTP 200, fenced
+                # JSON with keys the schema never named); DeepSeek answers 400
+                # (chat--create.md).  json_object is honoured by both.
                 adapt("config.response_format", "dropped",
-                      f"this server accepts response_format type {request.config.response_format['type']!r} "
-                      "and does not apply it; use {'type': 'json_object'} and describe the shape in the prompt",
+                      f"this server does not apply response_format type {request.config.response_format['type']!r}; "
+                      "use {'type': 'json_object'} and describe the shape in the prompt",
                       asked=request.config.response_format, provider=self.provider)
             else:
                 # MAP-14: the judgment convention goes verbatim on the chat
