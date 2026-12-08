@@ -502,6 +502,28 @@ def test_stream_finish_reason_stop_and_bare_done() -> None:
     assert events[2] == StreamEndEvent()
 
 
+def test_stream_refusal_fragments_reach_the_response() -> None:
+    # A structured-output refusal streams in delta.refusal, with content null;
+    # the complete path reads message.refusal. The streamed turn must carry
+    # the same words, not an empty answer.
+    from lm15.result import coalesce_stream, materialize_response
+
+    sse = (
+        _chunk(choices=[{"index": 0, "delta": {"role": "assistant", "content": None, "refusal": ""}}])
+        + _chunk(choices=[{"index": 0, "delta": {"refusal": "I'm sorry, "}}])
+        + _chunk(choices=[{"index": 0, "delta": {"refusal": "I can't help with that."}}])
+        + _chunk(choices=[{"index": 0, "delta": {}, "finish_reason": "stop"}])
+        + "data: [DONE]\n\n"
+    )
+    events = _events(_lm(), _REQ, sse)
+    assert [e.delta for e in events if isinstance(e, StreamDeltaEvent)] == [
+        TextDelta(text="I'm sorry, "), TextDelta(text="I can't help with that."),
+    ]
+    response = materialize_response(coalesce_stream(iter(events), model="m-live"), _REQ)
+    assert response.text == "I'm sorry, I can't help with that."
+    assert response.finish_reason == "stop"
+
+
 # ─── normalize_error ─────────────────────────────────────────────────
 
 

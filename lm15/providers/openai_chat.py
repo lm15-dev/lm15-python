@@ -2248,6 +2248,15 @@ class OpenAIChatLM(BaseProviderLM):
                 )
             )
 
+        # A refusal streams in ``delta.refusal`` fragments, not ``content``
+        # (the complete path reads ``message.refusal`` as a RefusalPart).
+        # RefusalPart has no Delta variant, so the fragments stream as text,
+        # as the Responses dialect streams ``response.refusal.delta``.
+        # Dropping them left a refused turn as an empty answer.
+        refusal = delta.get("refusal") if isinstance(delta, dict) else None
+        if isinstance(refusal, str) and refusal:
+            yield StreamDeltaEvent(delta=TextDelta(text=refusal))
+
         for call in delta.get("tool_calls") or []:
             if not isinstance(call, dict):
                 continue
