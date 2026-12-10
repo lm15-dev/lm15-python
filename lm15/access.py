@@ -88,6 +88,18 @@ TYPESAFE_API = AccessPolicy(
     auth_scheme=("bearer",),
 )
 
+# OpenRouter Extractions (alpha): one typed-field extraction call per request
+# on POST /api/alpha/extractions, no stream, model discovery filtered by
+# endpoint (changes/2026-12-10-openrouter-extractions.md).
+OPENROUTER_EXTRACTIONS = AccessPolicy(
+    provider="openrouter-extractions",
+    supports=EndpointSupport(complete=True, stream=False, models=True),
+    auth_modes=("bearer",),
+    env_keys=("OPENROUTER_API_KEY",),
+    auth_scheme=("bearer",),
+    base_url="https://openrouter.ai",
+)
+
 # The Claude Code release this door says it is (``user-agent:
 # claude-cli/<version>``).  Anthropic's server reads it: a model can require
 # a newer release (claude-opus-5-5 refuses anything before 2.1.280, live

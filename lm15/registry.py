@@ -67,6 +67,7 @@ from .providers import (
     AsyncOpenAIChatLM,
     AsyncOpenAICodexLM,
     AsyncOpenAILM,
+    AsyncOpenRouterExtractionsLM,
     AsyncTypeSafeLM,
     AsyncXaiLM,
     ClaudeCodeLM,
@@ -74,6 +75,7 @@ from .providers import (
     OpenAIChatLM,
     OpenAICodexLM,
     OpenAILM,
+    OpenRouterExtractionsLM,
     TypeSafeLM,
     XaiLM,
 )
@@ -89,7 +91,7 @@ __all__ = [
 
 # The wire formats lm15 speaks.  A dialect is a class; a provider is a
 # dialect plus an access policy (plus a compat preset for the chat dialect).
-Dialect = Literal["openai-responses", "openai-chat", "anthropic", "gemini", "typesafe"]
+Dialect = Literal["openai-responses", "openai-chat", "anthropic", "gemini", "typesafe", "openrouter-extractions"]
 
 # A compat value: a preset name for a registry entry (validated against
 # the dialect's table below), or the object itself for a declared entry.
@@ -420,6 +422,11 @@ _DEFINITIONS: tuple[ProviderDefinition, ...] = (
         "typesafe", "typesafe", TypeSafeLM, AsyncTypeSafeLM,
         console_url="https://console.typesafe.ai/keys",
         note="TypeSafe System One (Jev): judgments over declared keys with probabilities; no text generation",
+    ),
+    _adapter_owned(
+        "openrouter-extractions", "openrouter-extractions", OpenRouterExtractionsLM, AsyncOpenRouterExtractionsLM,
+        console_url="https://openrouter.ai/keys",
+        note="OpenRouter Extractions (/api/alpha/extractions): typed-field extraction from text, images, and PDFs",
     ),
     _adapter_owned(
         "claude-code", "anthropic", ClaudeCodeLM, AsyncClaudeCodeLM,

@@ -28,6 +28,7 @@ from ..types import (
     Usage,
     VideoPart,
     Request,
+    _base64_payload,
     usage_inconsistency,
 )
 
@@ -241,10 +242,10 @@ def data_part_text(part: DataPart) -> str:
 
 
 def media_base64(part: ImagePart | AudioPart | VideoPart | DocumentPart | BinaryPart) -> str:
-    """The part's bytes as base64: inline `data`, or the `path` read now.
+    """The part's bytes as base64: inline `data` (normalized per INV-012), or the `path` read now.
     A url/file_id-addressed part has no bytes here; the caller maps those."""
     if part.data is not None:
-        return part.data
+        return _base64_payload(part.type, part.data)
     if part.path is not None:
         from ..adaptation import is_planning
         if is_planning():

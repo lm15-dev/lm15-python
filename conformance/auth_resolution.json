@@ -1588,6 +1588,17 @@
         "~/.aws/credentials": "[default]\naws_access_key_id = AKIDEXAMPLE\naws_secret_access_key = SECRET-SENTINEL-DO-NOT-PRINT\n"
       },
       "expect": {"configured": true, "steps": [{"kind": "api_keys", "state": "absent"}, {"kind": "env:AWS_BEARER_TOKEN_BEDROCK", "state": "absent"}, {"kind": "env:AWS_ACCESS_KEY_ID", "state": "absent"}, {"kind": "assume-role", "state": "absent"}, {"kind": "web-identity", "state": "absent"}, {"kind": "sso", "state": "absent"}, {"kind": "shared-credentials-file", "state": "selected"}, {"kind": "login", "state": "absent"}, {"kind": "credential_process", "state": "absent"}, {"kind": "config-file", "state": "absent"}, {"kind": "container", "state": "absent"}, {"kind": "imds", "state": "absent"}], "settings": {"region": {"value": "eu-west-3", "from": "aws-profile"}}}
+    },
+    {
+      "id": "openrouter-extractions-env-selected",
+      "description": "OPENROUTER_API_KEY configures openrouter-extractions when no explicit key is supplied",
+      "provider": "openrouter-extractions",
+      "env": {
+        "OPENROUTER_API_KEY": "SECRET-SENTINEL-DO-NOT-PRINT"
+      },
+      "api_keys_providers": [],
+      "files": {},
+      "expect": {"configured": true, "steps": [{"kind": "api_keys", "state": "absent"}, {"kind": "env:OPENROUTER_API_KEY", "state": "selected"}]}
     }
   ]
 }

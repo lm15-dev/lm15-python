@@ -2,6 +2,11 @@
 
 ## Unreleased — audit hardening
 
+- Add `openrouter-extractions` provider (`OpenRouterExtractionsLM` / `AsyncOpenRouterExtractionsLM`)
+  for OpenRouter's `POST /api/alpha/extractions` wire and `GET /api/v1/models?endpoints=/api/alpha/extractions`
+  catalog, with MAP-13 sampling adaptations, MAP-15 unknown-model classification,
+  INV-012 inline base64 normalization, and verbatim `provider_data["openrouter-extractions"]`.
+
 - OpenAI Realtime and Gemini Live never invent a missing tool name. Malformed
   completed live calls raise `ProviderError`; live-completion streams preserve
   missing names for `StreamAssemblyError`, with partial text and usage retained.
