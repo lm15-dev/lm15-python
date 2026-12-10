@@ -37,6 +37,7 @@ detail: the list of providers, the shortcuts, and the metadata.
 | TypeSafe (Jev) | `typesafe` | `TYPESAFE_API_KEY` | judgments only: declared answers with probabilities, no text generation ([cookbook](cookbooks/20-judgments.md)) |
 | Groq | `groq` | `GROQ_API_KEY` | — |
 | OpenRouter | `openrouter` | `OPENROUTER_API_KEY` | — |
+| OpenRouter Extractions | `openrouter-extractions` | `OPENROUTER_API_KEY` | typed-field extraction (`POST /api/alpha/extractions`; `base_url` is `https://openrouter.ai`, not `/api/v1`) |
 | DeepSeek | `deepseek` | `DEEPSEEK_API_KEY` | — (see note) |
 | DeepSeek, Anthropic wire | `deepseek-anthropic` | `DEEPSEEK_API_KEY` | — (see note) |
 | Z.AI (GLM) | `zai` | `ZAI_API_KEY` | — (see note) |

@@ -61,6 +61,10 @@ from .openai_codex import (
     DEFAULT_CODEX_ORIGINATOR,
     OpenAICodexLM,
 )
+from .openrouter_extractions import (
+    DEFAULT_OPENROUTER_EXTRACTIONS_BASE_URL,
+    OpenRouterExtractionsLM,
+)
 from .typesafe import TypeSafeLM
 from .xai import DEFAULT_XAI_BASE_URL, XaiLM
 
@@ -1059,6 +1063,7 @@ __all__ = [
     "AsyncClaudeCodeLM",
     "AsyncOpenAICodexLM",
     "AsyncXaiLM",
+    "AsyncOpenRouterExtractionsLM",
     "default_async_transport",
 ]
 
@@ -1094,3 +1099,37 @@ class AsyncTypeSafeLM(AsyncBaseProviderLM):
             clock=self.clock,
         )
         self._mirror_binding()
+
+
+@dataclass
+class AsyncOpenRouterExtractionsLM(AsyncBaseProviderLM):
+    """Async mirror of :class:`OpenRouterExtractionsLM` (composition; the inner
+    adapter cannot reach the network)."""
+
+    api_key: Credential | None = field(default=None, repr=False)
+    transport: AsyncTransport = field(default_factory=default_async_transport)
+    base_url: str = DEFAULT_OPENROUTER_EXTRACTIONS_BASE_URL
+    access: ProviderManifest = field(default=OpenRouterExtractionsLM.manifest, repr=False, kw_only=True)
+    credentials_path: "str | os.PathLike[str] | None" = field(default=None, repr=False, kw_only=True)
+    settings: "Mapping[str, str] | None" = field(default=None, kw_only=True)
+    clock: "Callable[[], datetime] | None" = field(default=None, repr=False, kw_only=True)
+    adaptations: AdaptationPolicy = field(default="note", kw_only=True)
+
+    provider: str = field(default="openrouter-extractions", init=False)
+    manifest: ClassVar[ProviderManifest] = OpenRouterExtractionsLM.manifest
+
+    _inner: OpenRouterExtractionsLM = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        self._inner = OpenRouterExtractionsLM(
+            adaptations=self.adaptations,
+            api_key=self.api_key,
+            transport=_ForbiddenTransport(),
+            base_url=self.base_url,
+            access=self.access,
+            credentials_path=self.credentials_path,
+            settings=self.settings,
+            clock=self.clock,
+        )
+        self._mirror_binding()
+        self.access = self._inner.access

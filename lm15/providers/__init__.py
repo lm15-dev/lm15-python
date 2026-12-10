@@ -7,6 +7,7 @@ from .async_base import (
     AsyncOpenAIChatLM,
     AsyncOpenAICodexLM,
     AsyncOpenAILM,
+    AsyncOpenRouterExtractionsLM,
     AsyncTransport,
     AsyncTypeSafeLM,
     AsyncXaiLM,
@@ -17,6 +18,7 @@ from .gemini import GeminiLM
 from .openai import OpenAILM
 from .openai_chat import OpenAIChatLM
 from .openai_codex import OpenAICodexLM
+from .openrouter_extractions import OpenRouterExtractionsLM
 from .typesafe import TypeSafeLM
 from .xai import XaiLM
 
@@ -31,6 +33,8 @@ __all__ = [
     "AsyncXaiLM",
     "TypeSafeLM",
     "AsyncTypeSafeLM",
+    "OpenRouterExtractionsLM",
+    "AsyncOpenRouterExtractionsLM",
     "AsyncOpenAILM",
     "AsyncOpenAIChatLM",
     "AsyncAnthropicLM",
