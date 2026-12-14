@@ -136,6 +136,36 @@ def test_gemini_text_continues_across_chunks_and_a_new_kind_opens_a_slot():
     assert [(p.type, p.text) for p in parts] == [("thinking", "plan"), ("text", "Hello")]
 
 
+def test_gemini_audio_continues_across_chunks_as_one_part():
+    # A spoken answer (TTS, responseModalities AUDIO) streams its PCM in
+    # consecutive chunks, each one inlineData part at index 0.
+    import base64
+
+    pcm = "audio/L16;codec=pcm;rate=24000"
+
+    def chunk(data: bytes, **extra):
+        inline = {"inlineData": {"mimeType": pcm, "data": base64.b64encode(data).decode()}}
+        return {"candidates": [{"content": {"parts": [inline], "role": "model"}, **extra}]}
+
+    chunks = [
+        chunk(b"\x01\x00" * 3),
+        chunk(b"\x02\x00" * 3),
+        chunk(b"\x03\x00" * 3, finishReason="STOP"),
+    ]
+    parts = _read(GeminiLM(api_key="k"), chunks).message.parts
+    assert [(p.type, p.media_type) for p in parts] == [("audio", pcm)]
+    assert parts[0].bytes == b"\x01\x00" * 3 + b"\x02\x00" * 3 + b"\x03\x00" * 3
+
+    # Images are whole in every chunk: two images stay two parts.
+    png = "image/png"
+    images = [
+        {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": png, "data": "aQ=="}}], "role": "model"}}]},
+        {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": png, "data": "aQ=="}}], "role": "model"},
+                         "finishReason": "STOP"}]},
+    ]
+    assert [p.type for p in _read(GeminiLM(api_key="k"), images).message.parts] == ["image", "image"]
+
+
 # The realtime completion path (a realtime model called with complete/stream):
 # frames as the GA server sends them for one call (receipts/2026-09-01-live).
 REALTIME_CALL = [

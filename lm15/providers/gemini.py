@@ -459,8 +459,13 @@ def _gemini_part_kind(part: Any) -> str | None:
         return "thought" if part.get("thought") else "text"
     if isinstance(part.get("functionCall"), dict):
         return "call"
-    if isinstance(part.get("inlineData"), dict):
-        return "media"
+    inline = part.get("inlineData")
+    if isinstance(inline, dict):
+        # Streamed audio arrives as consecutive PCM chunks of one answer;
+        # its kind carries the media type so a chunk continues only audio
+        # of the same encoding.  Any other media is a part of its own.
+        mime = str(inline.get("mimeType") or "")
+        return f"audio:{mime}" if mime.startswith("audio/") else "media"
     return None
 
 
@@ -469,7 +474,8 @@ class _GeminiStreamReader:
 
     A chunk's ``parts`` are numbered from 0 in every chunk. The first part
     of a chunk continues the previous chunk's last part when both are text
-    (or both thought text): that is how a long text arrives. Every other
+    (or both thought text, or both audio of one media type): that is how a
+    long text, or a spoken answer's PCM, arrives. Every other
     part is a new part with a slot of its own, in arrival order. A
     function call is never a continuation: gemini-2.5-pro and
     gemini-3-flash-preview send each parallel call in a chunk of its own
@@ -503,7 +509,8 @@ class _GeminiStreamReader:
             kind = _gemini_part_kind(part)
             if kind is None:
                 continue
-            if idx == 0 and kind in ("text", "thought") and self._last is not None and self._last[1] == kind:
+            continues = kind in ("text", "thought") or kind.startswith("audio:")
+            if idx == 0 and continues and self._last is not None and self._last[1] == kind:
                 slot = self._last[0]
             else:
                 slot = self._next
