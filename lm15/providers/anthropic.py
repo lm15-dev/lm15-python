@@ -70,6 +70,7 @@ from .base import (
     BaseProviderLM,
     Credential,
     HttpResponse,
+    StreamReader,
     SyncTransport,
     batch_entry_http,
     batch_entry_request,
@@ -310,6 +311,43 @@ def _citation_from_anthropic(citation: dict[str, Any]) -> CitationPart | None:
 
 
 _DEFAULT_BASE_URL = "https://api.anthropic.com/v1"
+
+
+class _AnthropicStreamReader:
+    """One Anthropic Messages stream: provider-executed blocks stay out.
+
+    A builtin tool's ``server_tool_use`` block streams its input as
+    ``input_json_delta`` fragments under its own block index, exactly like a
+    client ``tool_use`` block.  ``parse_stream_events`` maps one frame on its
+    own and cannot tell the two apart, so the fragments would become a
+    nameless tool call.  The complete path drops these blocks (MAP-1: the
+    caller has nothing to execute); this reader remembers the index each one
+    opened at and drops the deltas that belong to it.
+    """
+
+    __slots__ = ("_inner", "_executed")
+
+    def __init__(self, inner: StreamReader) -> None:
+        self._inner = inner
+        self._executed: set[int] = set()
+
+    def feed(self, raw_event: SSEEvent) -> Iterator[StreamEvent]:
+        try:
+            payload = json.loads(raw_event.data) if raw_event.data else None
+        except ValueError:
+            payload = None
+        if isinstance(payload, dict) and payload.get("type") == "content_block_start":
+            block = payload.get("content_block")
+            if isinstance(block, dict) and block.get("type") in ANTHROPIC_PROVIDER_EXECUTED_BLOCKS:
+                self._executed.add(int(payload.get("index", 0) or 0))
+        events = self._inner.feed(raw_event)
+        if not self._executed:
+            return events
+        return iter([
+            event for event in events
+            if not (isinstance(event, StreamDeltaEvent)
+                    and getattr(event.delta, "part_index", None) in self._executed)
+        ])
 
 
 @dataclass(slots=True)
@@ -1172,6 +1210,9 @@ class AnthropicLM(BaseProviderLM):
                 provider_code = str(payload.get("code") or payload.get("error_type") or "provider")
                 message = str(payload.get("message") or "")
             yield StreamErrorEvent(error=self._error_detail(provider_code, message))
+
+    def stream_reader(self, request: Request) -> StreamReader:
+        return _AnthropicStreamReader(BaseProviderLM.stream_reader(self, request))
 
     # ─── Other endpoints ────────────────────────────────────────────
 
