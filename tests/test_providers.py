@@ -429,6 +429,55 @@ def test_anthropic_stream_redacted_thinking_emits_content_and_continuation() -> 
     )
 
 
+def test_anthropic_stream_drops_server_tool_use_input_as_the_complete_path_does() -> None:
+    # MAP-1: a builtin tool's server_tool_use block is not a part. Streamed,
+    # it sends its input as input_json_delta fragments under its own index,
+    # like a client tool_use block; those fragments must not become a
+    # (nameless) tool call.
+    from lm15.providers.base import HttpResponse
+    from lm15.result import coalesce_stream, materialize_response
+    from lm15.sse import SSEEvent
+    from lm15.types import BuiltinTool
+
+    lm = AnthropicLM(api_key="sk-ant", transport=_FakeTransport())
+    request = Request(model="claude-test", messages=(Message.user("News?"),), tools=(BuiltinTool(name="web_search"),))
+    search = {"type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": {}}
+    result = {"type": "web_search_tool_result", "tool_use_id": "srvtoolu_1",
+              "content": [{"type": "web_search_result", "title": "T", "url": "https://example.com", "encrypted_content": "x"}]}
+    frames = [
+        {"type": "message_start", "message": {"id": "msg_1", "model": "claude-test", "content": [],
+                                              "usage": {"input_tokens": 3, "output_tokens": 1}}},
+        {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+        {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Searching."}},
+        {"type": "content_block_stop", "index": 0},
+        {"type": "content_block_start", "index": 1, "content_block": search},
+        {"type": "content_block_delta", "index": 1, "delta": {"type": "input_json_delta", "partial_json": '{"query": "news'}},
+        {"type": "content_block_delta", "index": 1, "delta": {"type": "input_json_delta", "partial_json": ' today"}'}},
+        {"type": "content_block_stop", "index": 1},
+        {"type": "content_block_start", "index": 2, "content_block": result},
+        {"type": "content_block_stop", "index": 2},
+        {"type": "content_block_start", "index": 3, "content_block": {"type": "text", "text": ""}},
+        {"type": "content_block_delta", "index": 3, "delta": {"type": "text_delta", "text": "Here it is."}},
+        {"type": "content_block_stop", "index": 3},
+        {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"input_tokens": 3, "output_tokens": 9}},
+        {"type": "message_stop"},
+    ]
+    reader = lm.stream_reader(request)
+    events = [e for f in frames for e in reader.feed(SSEEvent(event=f["type"], data=json.dumps(f)))]
+    streamed = materialize_response(coalesce_stream(iter(events), model="claude-test"), request)
+
+    body = json.dumps({
+        "id": "msg_1", "model": "claude-test", "stop_reason": "end_turn",
+        "content": [{"type": "text", "text": "Searching."}, {**search, "input": {"query": "news today"}}, result,
+                    {"type": "text", "text": "Here it is."}],
+        "usage": {"input_tokens": 3, "output_tokens": 9},
+    }).encode()
+    complete = lm.parse_response(request, HttpResponse(status=200, reason="OK", headers=[], body=body))
+
+    assert streamed.message.parts == complete.message.parts == (TextPart(text="Searching."), TextPart(text="Here it is."))
+    assert streamed.finish_reason == complete.finish_reason == "stop"
+
+
 def test_anthropic_redacted_thinking_block_is_empty_thinking_with_state() -> None:
     # D5: ThinkingPart(text="", continuation=[anthropic:redacted_thinking]).
     lm = AnthropicLM(api_key="sk-ant", transport=_FakeTransport())
