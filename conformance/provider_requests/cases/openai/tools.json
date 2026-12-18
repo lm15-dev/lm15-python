@@ -38,7 +38,8 @@
             "required": [
               "city"
             ]
-          }
+          },
+          "strict": false
         }
       ],
       "stream": false

@@ -2,6 +2,12 @@
 
 ## Unreleased — audit hardening
 
+- OpenAI / Azure Responses function tools now send `"strict": false` by default
+  (`strict_tools="include"` on the `openai` Responses preset and fallback), so
+  the Responses API no longer silently normalizes optional tool parameters into
+  `required` (`lm15-contract#13`). Pass `OpenAIResponsesCompat(strict_tools="omit")`
+  to opt out; Chat Completions and non-OpenAI Responses presets continue to omit
+  `strict`.
 - OpenAI Realtime and Gemini Live never invent a missing tool name. Malformed
   completed live calls raise `ProviderError`; live-completion streams preserve
   missing names for `StreamAssemblyError`, with partial text and usage retained.

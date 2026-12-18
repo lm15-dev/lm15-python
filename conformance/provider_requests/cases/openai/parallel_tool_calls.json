@@ -32,7 +32,8 @@
             "type": "object",
             "properties": {},
             "required": []
-          }
+          },
+          "strict": false
         },
         {
           "type": "function",
@@ -42,7 +43,8 @@
             "type": "object",
             "properties": {},
             "required": []
-          }
+          },
+          "strict": false
         }
       ],
       "tool_choice": "required",

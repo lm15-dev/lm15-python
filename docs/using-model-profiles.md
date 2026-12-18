@@ -122,7 +122,7 @@ Important fields:
 | `max_output_tokens_field` | Emit `max_output_tokens`, `max_completion_tokens`, or `max_tokens`. |
 | `reasoning_format` | Map `Config.reasoning` to Responses reasoning, `reasoning_effort`, Qwen, DeepSeek, etc. |
 | `tool_result_name` | Include or omit `name` on function call outputs. |
-| `strict_tools` | Include or omit the OpenAI `strict` field on function tools. |
+| `strict_tools` | Include (`"strict": false`) or omit the OpenAI `strict` field on function tools. Defaults to `"include"` on the `openai` Responses preset (and fallback) so Responses does not force optional parameters into `required`; other presets default to `"omit"`. |
 | `cache_control` | Emit OpenAI prompt-cache fields, no cache fields, or future dialects. |
 | `routing` | Provider routing object, for example OpenRouter provider selection. |
 
