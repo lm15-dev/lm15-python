@@ -612,3 +612,62 @@ class TestMeta:
             OpenAIResponsesCompat.preset("nope")
         with pytest.raises(TypeError):
             OpenAILM(api_key="k", compat=42)  # type: ignore[arg-type]
+
+
+class TestOpenAIResponsesStrictTools:
+    """OpenAI/Azure Responses normalizes omitted `strict` into `strict: true` (lm15-contract#13)."""
+
+    def test_strict_tools_default_override_and_chat_contrast(self) -> None:
+        import json
+
+        from lm15 import FunctionTool, Message, Request
+        from lm15.compat import resolve_openai_responses_compat
+
+        assert OpenAIResponsesCompat.preset("openai").strict_tools == "include"
+        assert resolve_openai_responses_compat(OpenAIResponsesCompat()).strict_tools == "include"
+        assert resolve_openai_responses_compat(OpenAIResponsesCompat(strict_tools="auto")).strict_tools == "include"
+
+        tool = FunctionTool(
+            name="list_items",
+            description="List items.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer", "default": 50},
+                    "cursor": {"type": "string"},
+                },
+                "required": [],
+            },
+        )
+        req = Request(model="gpt-5", messages=(Message.user("List items."),), tools=(tool,))
+
+        # Bare partial compat (without explicit strict_tools) inherits the "include" fallback.
+        bare_body = json.loads(
+            OpenAILM(api_key="k", compat=OpenAIResponsesCompat(developer_role="system"))
+            .build_request(req, stream=False)
+            .body
+        )
+        assert bare_body["tools"][0]["strict"] is False
+        assert bare_body["tools"][0]["parameters"]["required"] == []
+
+        # Explicit opt-out still omits `strict`.
+        omit_body = json.loads(
+            OpenAILM(api_key="k", compat=OpenAIResponsesCompat(strict_tools="omit"))
+            .build_request(req, stream=False)
+            .body
+        )
+        assert "strict" not in omit_body["tools"][0]
+
+        # Chat Completions continues to omit `strict` (server default is already false).
+        router = LMRouter(
+            RouterConfig(
+                env={
+                    "OPENAI_API_KEY": "k",
+                    "AZURE_OPENAI_API_KEY": "k",
+                    "AZURE_OPENAI_RESOURCE": "example",
+                }
+            )
+        )
+        for chat_spec in ("openai-chat:gpt-5", "azure-chat:gpt-5"):
+            chat_body = json.loads(router.lm(chat_spec).build_request(req, stream=False).body)
+            assert "strict" not in chat_body["tools"][0]["function"]

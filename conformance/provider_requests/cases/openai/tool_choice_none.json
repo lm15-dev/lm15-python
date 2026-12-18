@@ -34,7 +34,8 @@
               "city": { "type": "string" }
             },
             "required": ["city"]
-          }
+          },
+          "strict": false
         }
       ],
       "tool_choice": "none",

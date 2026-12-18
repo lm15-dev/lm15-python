@@ -173,7 +173,9 @@ OPENAI_RESPONSES_PRESETS: dict[str, OpenAIResponsesCompat] = {
         max_output_tokens_field="max_output_tokens",
         reasoning_format="responses_reasoning",
         tool_result_name="omit",
-        strict_tools="omit",
+        # Responses API normalizes omitted `strict` into `strict: true`, forcing every
+        # property into `required` (lm15-contract/changes/2026-12-18-openai-responses-strict-tools.md).
+        strict_tools="include",
         cache_control="openai",
     ),
     "openrouter": OpenAIResponsesCompat(
@@ -320,7 +322,7 @@ class ResolvedOpenAIResponsesCompat:
         "zai",
     ] = "responses_reasoning"
     tool_result_name: Literal["include", "omit"] = "omit"
-    strict_tools: Literal["include", "omit"] = "omit"
+    strict_tools: Literal["include", "omit"] = "include"
     cache_control: Literal["none", "openai", "openai_implicit", "anthropic"] = "openai"
     commentary_phase: Literal["omit", "tag"] = field(default="omit", kw_only=True)
     edit_image_field: Literal["array", "indexed"] = field(default="array", kw_only=True)
@@ -1548,7 +1550,7 @@ def resolve_openai_responses_compat(partial: OpenAIResponsesCompat) -> ResolvedO
 
     strict_tools = partial.strict_tools
     if strict_tools in {None, "auto"}:
-        strict_tools = "omit"
+        strict_tools = "include"
 
     cache_control = partial.cache_control
     if cache_control in {None, "auto"}:
